@@ -1,0 +1,35 @@
+name: Invia avviso
+on:
+  workflow_dispatch:
+    inputs:
+      titolo:
+        description: 'Titolo della notifica'
+        required: true
+      testo:
+        description: 'Testo del messaggio'
+        required: true
+      link:
+        description: 'Link da aprire al tocco (facoltativo)'
+        required: false
+permissions:
+  contents: write
+jobs:
+  avviso:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aggiungi il messaggio
+        env:
+          TITOLO: ${{ inputs.titolo }}
+          TESTO: ${{ inputs.testo }}
+          LINK: ${{ inputs.link }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time
+          f = "messaggi.json"
+          try:
+              d = json.load(open(f, encoding="utf-8"))
+          except Exception:
+              d = {"avvisi": []}
+          a = d.setdefault("avvisi", [])
+          nuovo = max([m.get("id", 0) for m in a] +
