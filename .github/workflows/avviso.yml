@@ -9,7 +9,7 @@ on:
         description: 'Testo del messaggio'
         required: true
       link:
-        description: 'Link da aprire al tocco (facoltativo)'
+        description: 'Link (facoltativo)'
         required: false
 permissions:
   contents: write
@@ -24,12 +24,25 @@ jobs:
           TESTO: ${{ inputs.testo }}
           LINK: ${{ inputs.link }}
         run: |
-          python3 - <<'PY'
-          import json, os, time
-          f = "messaggi.json"
-          try:
-              d = json.load(open(f, encoding="utf-8"))
-          except Exception:
-              d = {"avvisi": []}
-          a = d.setdefault("avvisi", [])
-          nuovo = max([m.get("id", 0) for m in a] +
+          F=messaggi.json
+          [ -f $F ] || echo '{"avvisi":[]}' > $F
+          N=$(jq '[.avvisi[].id] | max // 0' $F)
+          jq --arg t "$TITOLO" \
+            --arg x "$TESTO" \
+            --arg l "$LINK" \
+            --argjson i "$((N+1))" \
+            --argjson d "$(date +%s%3N)" \
+            '.avvisi += [{id: $i, data: $d,
+              titolo: $t, testo: $x,
+              link: $l}]
+            | .avvisi |= .[-20:]' \
+            $F > nuovo.json
+          mv nuovo.json $F
+          cat $F
+      - name: Pubblica
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add messaggi.json
+          git commit -m "Nuovo avviso"
+          git push
